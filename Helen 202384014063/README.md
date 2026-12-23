@@ -1,154 +1,127 @@
-# SOLID Principles Demo (Java)
+# Lightweight Task Management System
 
-A small Java console program that shows how the five SOLID design principles
-are applied to a simple to-do list.
+**Name:** Helen
+**Student ID:** 202384014063
 
-**Student:** Helen (202384014063)
+## Project Idea
 
-## Quick Start
+A lightweight web-based task management system. Users can:
 
-Requires Java 17 or newer.
+- Add to-do tasks
+- View the task list
+- Mark tasks as completed
+- Delete tasks
+
+## Technology Stack
+
+- **Backend:** Python + Flask
+- **Frontend:** HTML, CSS and JavaScript
+- **Editor:** VS Code
+
+## What Makes This Project Different
+
+Most ready-made task management software includes many extra features and feels
+heavy. This system focuses only on core to-do tracking. It is simple, lightweight,
+and easy to run on a local computer.
+
+## Current Prototype Status
+
+The basic prototype is complete and runs locally. At this stage:
+
+- Task data is stored in program memory.
+- There is no user login system and no database.
+- All data is lost when the Flask server restarts.
+
+## Completed Features
+
+| # | Feature | How it works | Status |
+| - | ------- | ------------ | ------ |
+| 1 | Add a task | Type a title and press **Add**; the task appears at the bottom of the list | Done |
+| 2 | View the task list | All tasks are loaded from the server and drawn on the page | Done |
+| 3 | Mark a task as completed | Tick the checkbox; the text is crossed out and the counter updates | Done |
+| 4 | Delete a task | Press **Delete** next to the task and it is removed | Done |
+| 5 | Live task counter | The footer shows "open / total" numbers and updates after every action | Done |
+| 6 | Empty title check | The server rejects a blank title (HTTP 400) so no empty rows appear | Done |
+| 7 | Not-found check | Updating or deleting a missing task returns HTTP 404 | Done |
+
+## How to Run
 
 ```bash
-javac -d out src/solid/*.java
-java -cp out solid.Main
+pip install -r requirements.txt
+python app.py
 ```
 
-On Windows you can also double-click `run.bat`.
+Then open http://127.0.0.1:5000 in a browser.
 
-**Expected output**
-
-```
---- Plain view ---
-1. [ ] Read the SOLID notes
-2. [ ] Write the demo code
-3. [ ] Upload to GitHub
-
---- Countdown view ---
-=== To-Do (3 open) ===
-  [ ] Read the SOLID notes
-  [ ] Write the demo code
-  [ ] Upload to GitHub
-
-After completing task #1:
-=== To-Do (2 open) ===
-  [x] Read the SOLID notes
-  [ ] Write the demo code
-  [ ] Upload to GitHub
-
-After removing task #3:
-1. [x] Read the SOLID notes
-2. [ ] Write the demo code
-
-Edge cases:
-  complete(99) -> false
-  remove(-1)  -> false
-  add(blank)  -> rejected: Task title cannot be empty.
-```
+On Windows you can also double-click `run.bat` inside `todo-app/`.
 
 ## Project Structure
 
 ```
-src/solid/
-├── Task.java                     # Data of one task
-├── TaskStorage.java              # Interface for saving / loading
-├── MemoryTaskStorage.java        # Concrete storage (in memory)
-├── TaskList.java                 # Business logic: add / complete / remove
-├── TaskRepository.java           # Abstract base for rendering
-├── PlainTaskRepository.java      # Numbered plain list
-├── CountdownTaskRepository.java  # List with a remaining-count header
-└── Main.java                     # Demo entry point
+todo-app/
+├── app.py              # Flask backend (routes + in-memory storage)
+├── templates/
+│   └── index.html      # Page structure
+├── static/
+│   ├── style.css       # Interface style
+│   └── script.js       # Front-end logic (add / toggle / delete)
+├── requirements.txt    # Python dependencies
+└── run.bat             # One-click launcher for Windows
 ```
 
-## The Five SOLID Principles
+## API Endpoints
 
-### S - Single Responsibility Principle
+| Method | Path                 | Purpose              |
+| ------ | -------------------- | -------------------- |
+| GET    | `/api/tasks`         | List every task      |
+| POST   | `/api/tasks`         | Add a task           |
+| PATCH  | `/api/tasks/<id>`    | Mark done / undone   |
+| DELETE | `/api/tasks/<id>`    | Delete a task        |
 
-*One class, one reason to change.*
+## Diagrams
 
-| Class | Its single job |
-| ----- | -------------- |
-| `Task` | Hold the data of one task (title + completed flag) |
-| `TaskList` | Manage the collection: add / complete / remove |
-| `TaskRepository` | Decide how the task list is displayed |
-| `TaskStorage` | Save and load the list |
+### Use Case Diagram
 
-`Task` never prints anything; `TaskRepository` never changes the list.
-
-**Where to look:** `Task.java` (data only), `TaskList.java` (logic only).
-
-### O - Open/Closed Principle
-
-*Open for extension, closed for modification.*
-
-`TaskRepository` is abstract. To add a new display style we write a new subclass
-and leave the existing classes untouched.
-
-`CountdownTaskRepository` was added **without editing** `TaskRepository`,
-`PlainTaskRepository` or `TaskList`. That is the principle in action.
-
-**Where to look:** `TaskRepository.java`, `CountdownTaskRepository.java`.
-
-### L - Liskov Substitution Principle
-
-*Every subclass must be usable wherever the base class is expected.*
-
-`Main.print(TaskRepository repository)` accepts any repository and never checks
-which subclass it got:
-
-```java
-print(new PlainTaskRepository(taskList));
-print(new CountdownTaskRepository(taskList));
+```mermaid
+flowchart LR
+    U([User])
+    U --> A[Add new task]
+    U --> B[View task list]
+    U --> C[Mark task as completed]
+    U --> D[Delete task]
 ```
 
-Both calls work with identical client code.
+### Activity Diagram (add a task)
 
-**Where to look:** the `print` method in `Main.java`.
-
-### I - Interface Segregation Principle
-
-*Clients should not be forced to depend on methods they do not use.*
-
-`TaskStorage` exposes exactly two methods (`save`, `load`) - nothing about
-rendering, sorting or printing. Nothing else is bolted onto the interface.
-
-**Where to look:** `TaskStorage.java`.
-
-### D - Dependency Inversion Principle
-
-*Depend on abstractions, not on concrete classes.*
-
-`TaskList` stores a `TaskStorage` reference, not a `MemoryTaskStorage`:
-
-```java
-public TaskList(TaskStorage storage) { ... }
+```mermaid
+flowchart TD
+    A([Start]) --> B[Input task title]
+    B --> C{Title empty?}
+    C -->|Yes| B
+    C -->|No| D[Send to server]
+    D --> E[Save task in memory]
+    E --> F[Reload list]
+    F --> G([End])
 ```
 
-`Main` decides which implementation to inject:
+## Week 3 Progress & Tasks
 
-```java
-TaskList taskList = new TaskList(new MemoryTaskStorage());
-```
+- [x] Develop and improve webpage interface style with HTML and CSS in VS Code.
+- [x] Complete Mermaid diagrams including use-case diagram and activity diagram.
+- [x] Test all core functions manually: add tasks, mark tasks complete, delete tasks.
+- [x] Complete and optimise this README.md document.
+- [x] Organise project files and upload the whole project to GitHub after testing passes.
 
-To switch to file storage later, we only add a new class that implements
-`TaskStorage` - `TaskList` does not change.
+## Week 4 Progress & Tasks
 
-**Where to look:** `TaskList.java` constructor, `Main.java` first line.
+- [x] List every completed feature in a clear table.
+- [x] Add a simple text sketch of the main screen to the document.
+- [x] Improve the Mermaid diagrams: the activity diagram now includes the empty-title check.
+- [x] Add the Java assignments to this repository (SOLID + Singleton, see the two zip files).
 
-## Summary
+## Other Assignments
 
-| Principle | File(s) |
-| --------- | ------- |
-| SRP | `Task.java`, `TaskList.java` |
-| OCP | `TaskRepository.java`, `CountdownTaskRepository.java` |
-| LSP | `Main.java` (`print` method) |
-| ISP | `TaskStorage.java` |
-| DIP | `TaskList.java` constructor, `Main.java` |
+This folder also contains the Java assignments for the Capstone course:
 
-## Known Limitations
-
-This is a teaching demo, not a production application:
-
-- Storage is in memory only, so data is lost when the program exits.
-- There is no user interface beyond the console.
-- Error handling is intentionally simple (bad indexes return `false`).
+- `java-solid-demo.zip` — SOLID principles demo
+- `singleton-poc.zip` — Singleton design pattern P.O.C
