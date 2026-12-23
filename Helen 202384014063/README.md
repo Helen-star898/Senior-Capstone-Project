@@ -1,152 +1,154 @@
-# Lightweight Task Management System
+# SOLID Principles Demo (Java)
 
-**Name:** Helen
-**Student ID:** 202384014063
+A small Java console program that shows how the five SOLID design principles
+are applied to a simple to-do list.
 
-## Project Idea
+**Student:** Helen (202384014063)
 
-A lightweight web-based task management system. Users can:
+## Quick Start
 
-- Add to-do tasks
-- View the task list
-- Mark tasks as completed
-- Delete tasks
-
-## Technology Stack
-
-- **Backend:** Python + Flask
-- **Frontend:** HTML, CSS and JavaScript
-- **Editor:** VS Code
-
-## What Makes This Project Different
-
-Most ready-made task management software includes many extra features and feels
-heavy. This system focuses only on core to-do tracking. It is simple, lightweight,
-and easy to run on a local computer.
-
-## Current Prototype Status
-
-The basic prototype is complete and runs locally. At this stage:
-
-- Task data is stored in program memory.
-- There is no user login system and no database.
-- All data is lost when the Flask server restarts.
-
-## Completed Features
-
-The table below lists everything that works in the current version.
-
-| # | Feature | How it works | Status |
-| - | ------- | ------------ | ------ |
-| 1 | Add a task | Type a title and press **Add**; the task appears at the bottom of the list | Done |
-| 2 | View the task list | All tasks are loaded from the server and drawn on the page | Done |
-| 3 | Mark a task as completed | Tick the checkbox; the text is crossed out and the counter updates | Done |
-| 4 | Delete a task | Press **Delete** next to the task and it is removed | Done |
-| 5 | Live task counter | The footer shows "open / total" numbers and updates after every action | Done |
-| 6 | Empty title check | The server rejects a blank title (HTTP 400) so no empty rows appear | Done |
-| 7 | Not-found check | Updating or deleting a missing task returns HTTP 404 | Done |
-
-### Screens of the current prototype
-
-```
-+-----------------------------------------------+
-|  My Task Manager                              |
-|  A lightweight to-do list                     |
-|                                               |
-|  [ What needs to be done?      ] [   Add   ]  |
-|                                               |
-|  [x] Buy milk                        Delete   |
-|  [ ] Finish report                   Delete   |
-|                                               |
-|  1 open / 2 total                             |
-+-----------------------------------------------+
-```
-
-## How to Run
+Requires Java 17 or newer.
 
 ```bash
-pip install -r requirements.txt
-python app.py
+javac -d out src/solid/*.java
+java -cp out solid.Main
 ```
 
-Then open http://127.0.0.1:5000 in a browser.
-
 On Windows you can also double-click `run.bat`.
+
+**Expected output**
+
+```
+--- Plain view ---
+1. [ ] Read the SOLID notes
+2. [ ] Write the demo code
+3. [ ] Upload to GitHub
+
+--- Countdown view ---
+=== To-Do (3 open) ===
+  [ ] Read the SOLID notes
+  [ ] Write the demo code
+  [ ] Upload to GitHub
+
+After completing task #1:
+=== To-Do (2 open) ===
+  [x] Read the SOLID notes
+  [ ] Write the demo code
+  [ ] Upload to GitHub
+
+After removing task #3:
+1. [x] Read the SOLID notes
+2. [ ] Write the demo code
+
+Edge cases:
+  complete(99) -> false
+  remove(-1)  -> false
+  add(blank)  -> rejected: Task title cannot be empty.
+```
 
 ## Project Structure
 
 ```
-todo-app/
-├── app.py              # Flask backend (routes + in-memory storage)
-├── templates/
-│   └── index.html      # Page structure
-├── static/
-│   ├── style.css       # Interface style
-│   └── script.js       # Front-end logic (add / toggle / delete)
-├── requirements.txt    # Python dependencies
-├── run.bat             # One-click launcher for Windows
-└── .gitignore          # Ignored files (__pycache__, venv, editor files)
+src/solid/
+├── Task.java                     # Data of one task
+├── TaskStorage.java              # Interface for saving / loading
+├── MemoryTaskStorage.java        # Concrete storage (in memory)
+├── TaskList.java                 # Business logic: add / complete / remove
+├── TaskRepository.java           # Abstract base for rendering
+├── PlainTaskRepository.java      # Numbered plain list
+├── CountdownTaskRepository.java  # List with a remaining-count header
+└── Main.java                     # Demo entry point
 ```
 
-## API Endpoints
+## The Five SOLID Principles
 
-| Method | Path                 | Purpose              |
-| ------ | -------------------- | -------------------- |
-| GET    | `/api/tasks`         | List every task      |
-| POST   | `/api/tasks`         | Add a task           |
-| PATCH  | `/api/tasks/<id>`    | Mark done / undone   |
-| DELETE | `/api/tasks/<id>`    | Delete a task        |
+### S - Single Responsibility Principle
 
-## Diagrams
+*One class, one reason to change.*
 
-### Use Case Diagram
+| Class | Its single job |
+| ----- | -------------- |
+| `Task` | Hold the data of one task (title + completed flag) |
+| `TaskList` | Manage the collection: add / complete / remove |
+| `TaskRepository` | Decide how the task list is displayed |
+| `TaskStorage` | Save and load the list |
 
-```mermaid
-flowchart LR
-    U([User])
-    U --> A[Add new task]
-    U --> B[View task list]
-    U --> C[Mark task as completed]
-    U --> D[Delete task]
+`Task` never prints anything; `TaskRepository` never changes the list.
+
+**Where to look:** `Task.java` (data only), `TaskList.java` (logic only).
+
+### O - Open/Closed Principle
+
+*Open for extension, closed for modification.*
+
+`TaskRepository` is abstract. To add a new display style we write a new subclass
+and leave the existing classes untouched.
+
+`CountdownTaskRepository` was added **without editing** `TaskRepository`,
+`PlainTaskRepository` or `TaskList`. That is the principle in action.
+
+**Where to look:** `TaskRepository.java`, `CountdownTaskRepository.java`.
+
+### L - Liskov Substitution Principle
+
+*Every subclass must be usable wherever the base class is expected.*
+
+`Main.print(TaskRepository repository)` accepts any repository and never checks
+which subclass it got:
+
+```java
+print(new PlainTaskRepository(taskList));
+print(new CountdownTaskRepository(taskList));
 ```
 
-### Activity Diagram (add a task)
+Both calls work with identical client code.
 
-```mermaid
-flowchart TD
-    A([Start]) --> B[Input task title]
-    B --> C{Title empty?}
-    C -->|Yes| B
-    C -->|No| D[Send to server]
-    D --> E[Save task in memory]
-    E --> F[Reload list]
-    F --> G([End])
+**Where to look:** the `print` method in `Main.java`.
+
+### I - Interface Segregation Principle
+
+*Clients should not be forced to depend on methods they do not use.*
+
+`TaskStorage` exposes exactly two methods (`save`, `load`) - nothing about
+rendering, sorting or printing. Nothing else is bolted onto the interface.
+
+**Where to look:** `TaskStorage.java`.
+
+### D - Dependency Inversion Principle
+
+*Depend on abstractions, not on concrete classes.*
+
+`TaskList` stores a `TaskStorage` reference, not a `MemoryTaskStorage`:
+
+```java
+public TaskList(TaskStorage storage) { ... }
 ```
 
-## Week 3 Progress & Tasks
+`Main` decides which implementation to inject:
 
-- [x] Develop and improve webpage interface style with HTML and CSS in VS Code.
-- [x] Complete Mermaid diagrams including use-case diagram and activity diagram.
-- [x] Test all core functions manually: add tasks, mark tasks complete, delete tasks.
-- [x] Complete and optimise this README.md document.
-- [x] Organise project files and upload the whole project to GitHub after testing passes.
+```java
+TaskList taskList = new TaskList(new MemoryTaskStorage());
+```
 
-## Week 4 Progress & Tasks
+To switch to file storage later, we only add a new class that implements
+`TaskStorage` - `TaskList` does not change.
 
-This week the focus was documentation quality and making the existing prototype easy to review.
+**Where to look:** `TaskList.java` constructor, `Main.java` first line.
 
-- [x] List every completed feature in a clear table, so readers can see what already works.
-- [x] Add a simple text sketch of the main screen to the document.
-- [x] Improve the Mermaid diagrams: the activity diagram now includes the empty-title check and the save step.
-- [x] Re-check that the diagrams render correctly on GitHub.
+## Summary
 
-### Result of this week
+| Principle | File(s) |
+| --------- | ------- |
+| SRP | `Task.java`, `TaskList.java` |
+| OCP | `TaskRepository.java`, `CountdownTaskRepository.java` |
+| LSP | `Main.java` (`print` method) |
+| ISP | `TaskStorage.java` |
+| DIP | `TaskList.java` constructor, `Main.java` |
 
-After Week 4 the documentation exactly matches the code: every feature written in the
-README can be found in `app.py`, `script.js` and `style.css`. No new libraries were
-added, so the project is still lightweight.
+## Known Limitations
 
-### Next steps
+This is a teaching demo, not a production application:
 
-The next milestone is to give each task a **priority** (high / medium / low), which will
-help users decide what to do first.
+- Storage is in memory only, so data is lost when the program exits.
+- There is no user interface beyond the console.
+- Error handling is intentionally simple (bad indexes return `false`).
